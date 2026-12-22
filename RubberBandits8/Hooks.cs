@@ -100,10 +100,11 @@ namespace RB8
                 var pts = gc?.levelInfo?.PlayerSpawnPoints;
                 if (pts == null || pts.Count == 0) return true;
                 int usable = 0;
+                bool any = HasActive(pts);
                 for (int i = 0; i < pts.Count; i++)
                 {
                     var sp = pts[i];
-                    if (sp == null || sp.AfterLifeSpawnPoint) continue;
+                    if (!Usable(sp, any)) continue;
                     usable++;
                     if (sp.Occupant == null || sp.Occupant.Pointer == __0?.Pointer) return true; // a free point exists: vanilla logic
                 }
@@ -112,13 +113,21 @@ namespace RB8
                 for (int i = 0; i < pts.Count; i++)
                 {
                     var sp = pts[i];
-                    if (sp == null || sp.AfterLifeSpawnPoint) continue;
-                    if (k-- == 0) { __result = sp; return false; }
+                    if (!Usable(sp, any)) continue;
+                    if (k-- == 0) { __result = sp; Jail8.Overflow(gc, __0); return false; }
                 }
             }
             catch (Exception e) { Plugin.L.LogError("spawn fallback: " + e.Message); }
             return true;
         }
+
+        // levels keep the spawn points of other modes (e.g. the win screen's Endless/Arcade sets) as inactive objects
+        static bool HasActive(Il2CppSystem.Collections.Generic.List<SpawnPoint> pts)
+        {
+            for (int i = 0; i < pts.Count; i++) { var sp = pts[i]; if (sp != null && !sp.AfterLifeSpawnPoint && sp.gameObject.activeInHierarchy) return true; }
+            return false;
+        }
+        static bool Usable(SpawnPoint sp, bool activeOnly) => sp != null && !sp.AfterLifeSpawnPoint && (!activeOnly || sp.gameObject.activeInHierarchy);
 
         // vanilla throws (team spawn groups only exist for 4 teams) or returns null: pick a point by player number
         static Exception Finalizer(Exception __exception, SpawnController_Server __instance, PlayerInfo __0, ref SpawnPoint __result)
@@ -135,11 +144,13 @@ namespace RB8
                 var pts = gc?.levelInfo?.PlayerSpawnPoints;
                 if (pts == null) return;
                 var usable = new System.Collections.Generic.List<SpawnPoint>();
-                for (int i = 0; i < pts.Count; i++) { var sp = pts[i]; if (sp != null && !sp.AfterLifeSpawnPoint) usable.Add(sp); }
+                bool any = HasActive(pts);
+                for (int i = 0; i < pts.Count; i++) { var sp = pts[i]; if (Usable(sp, any)) usable.Add(sp); }
                 if (usable.Count == 0) return;
                 int n = __0 != null ? Math.Max(0, __0.playerNum) : 0;
                 foreach (var sp in usable) if (sp.Occupant == null) { __result = sp; return; }
                 __result = usable[n % usable.Count];
+                Jail8.Overflow(gc, __0);
             }
             catch (Exception e) { Plugin.L.LogError("spawn fallback (pick): " + e.Message); }
         }
