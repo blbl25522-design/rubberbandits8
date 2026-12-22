@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace RB8
@@ -6,9 +7,16 @@ namespace RB8
     // The points screen keeps per-placement rewards and per-player round scores sized for 4 players.
     public static class Points8
     {
-        static readonly int[] Points = { 7, 4, 2, 0, 0, 0, 0, 0 };   // vanilla 4-player values, places 5-8 earn nothing
+        static readonly int[] Points = { 7, 5, 4, 3, 2, 1, 0, 0 };   // 8-player scale: only the last two places earn nothing
         static readonly int[] Loot = { 50, 40, 30, 20, 20, 20, 20, 20 };
         const int N = 8;
+        static int[] Vanilla;   // the game's own placement points (7/4/2/0), padded with 0
+
+        static int Players()
+        {
+            try { var gc = UnityEngine.Object.FindObjectOfType<GameController_Server>(); return gc?.controlledPlayers?.Count ?? 0; }
+            catch { return 0; }
+        }
 
         public static void Tick()
         {
@@ -17,7 +25,14 @@ namespace RB8
             foreach (var p in all)
             {
                 if (p == null) continue;
-                if (p.placementPoints == null || p.placementPoints.Length < N) p.placementPoints = Grow(p.placementPoints, Points);
+                if (p.placementPoints == null || p.placementPoints.Length < N)
+                {
+                    if (p.placementPoints != null && Vanilla == null) Vanilla = Grow(p.placementPoints, new int[N]).ToArray();
+                    p.placementPoints = Grow(p.placementPoints, Points);
+                }
+                // with 5+ players use the 8-place scale; with 4 or fewer keep the game's own values
+                var want = Players() > 4 || Vanilla == null ? Points : Vanilla;
+                for (int i = 0; i < N; i++) if (p.placementPoints[i] != want[i]) p.placementPoints[i] = want[i];
                 if (p.placementLoot == null || p.placementLoot.Length < N) p.placementLoot = Grow(p.placementLoot, Loot);
                 Pad(p.roundScores); Pad(p.roundLoot);
             }

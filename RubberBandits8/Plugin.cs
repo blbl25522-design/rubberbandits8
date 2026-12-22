@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 
 namespace RB8
 {
-    [BepInPlugin("rb8.players8", "RubberBandits8", "1.0.0")]
+    [BepInPlugin("rb8.players8", "RubberBandits8", "1.1.0")]
     public class Plugin : BasePlugin
     {
         public static BepInEx.Logging.ManualLogSource L;
@@ -47,6 +47,9 @@ namespace RB8
             try { PadSlots.Tick(); } catch (Exception e) { Plugin.L.LogError("PadSlots: " + e); }
             try { Lists.Tick(); } catch (Exception e) { Plugin.L.LogError("Lists: " + e); }
             Points8.Frame();
+            try { Jail8.Frame(); } catch (Exception e) { Plugin.L.LogError("jail8 frame: " + e.Message); }
+            try { Spawn8.Frame(); } catch (Exception e) { Plugin.L.LogError("spawn8 frame: " + e.Message); }
+            try { Vote8.Frame(); } catch (Exception e) { Plugin.L.LogError("vote8 frame: " + e.Message); }
         }
     }
 
@@ -62,6 +65,7 @@ namespace RB8
             SteamUsersGrow.Tick();
             try { TopBar8.Tick(); } catch (Exception e) { Plugin.L.LogError("TopBar8: " + e.Message); }
             try { Points8.Tick(); } catch (Exception e) { Plugin.L.LogError("points8: " + e.Message); }
+            try { Vote8.Tick(); } catch (Exception e) { Plugin.L.LogError("vote8: " + e.Message); }
             foreach (var p in UnityEngine.Object.FindObjectsOfType<RagdollPioNetPlayer>())
             {
                 var l = p.m_playerInfos;
